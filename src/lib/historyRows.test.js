@@ -116,3 +116,82 @@ describe("serializers", () => {
     expect(out.split("\r\n")[0]).toBe("\ufeffDate,Column,User,Student ID,Type,Value,Points Possible,Event");
   });
 });
+
+import { parseSubmissionTimes, SubmissionTimesError, normTitle } from "./submissionTimes.js";
+import { COMPACT_HEADERS_WITH_TIMES, summarizeRows } from "./historyRows.js";
+
+describe("merging Grade History Exporter times", () => {
+  const exporterCsv = readFileSync(new URL("../../tests/fixtures/exporter-sample.csv", import.meta.url), "utf8");
+  const { index, rowCount } = parseSubmissionTimes(exporterCsv);
+  const fmt = (iso) => formatBlackboardDate(new Date(iso));
+  const rows = buildHistoryRows(parsed, { snapshotDate: snap, times: index });
+  const find = (user, colStart) => rows.find((r) => r.user === user && r.column.startsWith(colStart));
+
+  it("indexes the exporter CSV and strips Canvas id suffixes from titles", () => {
+    expect(rowCount).toBe(7);
+    expect(normTitle("Lab 1: \"Basics\" (1003)")).toBe(normTitle("Lab 1: \"Basics\""));
+  });
+
+  it("graded rows get the graded time as Date and the submit time as Attempt Submitted", () => {
+    const r = find("Avery Oliver", "Introduce");
+    expect(r.date).toBe(fmt("2026-02-06T17:30:00Z"));
+    expect(r.attemptSubmitted).toBe(fmt("2026-02-04T14:00:00Z"));
+    expect(r.event).toBe(EVENTS.graded);
+    expect(r.matched).toBe(true);
+  });
+
+  it("uses the latest attempt for resubmitted work", () => {
+    const r = find("Avery Oliver", "Lab 1");
+    expect(r.value).toBe("45");
+    expect(r.date).toBe(fmt("2026-02-08T11:15:00Z"));
+    expect(r.attemptSubmitted).toBe(fmt("2026-02-07T14:00:00Z"));
+  });
+
+  it("graded-but-never-submitted work has a graded Date and empty Attempt Submitted", () => {
+    const r = find("Andrew Frye", "Orientation");
+    expect(r.date).toBe(fmt("2026-02-07T16:01:43Z"));
+    expect(r.attemptSubmitted).toBe("");
+  });
+
+  it("a blank grade with a submission becomes 'Submitted (needs grading)' dated at submission", () => {
+    const r = find("Maëve O'Brien", "Lab 1");
+    expect(r.event).toBe(EVENTS.needsGrading);
+    expect(r.date).toBe(fmt("2026-02-09T20:00:00Z"));
+    expect(r.attemptSubmitted).toBe(fmt("2026-02-09T20:00:00Z"));
+  });
+
+  it("rows with no match keep the snapshot date and are not counted as matched", () => {
+    const r = find("Zed =Evil", "Orientation");
+    expect(r.date).toBe(formatBlackboardDate(snap));
+    expect(r.matched).toBe(false);
+    expect(summarizeRows(rows)).toMatchObject({ matchable: 12 });
+    expect(summarizeRows(rows).matched).toBe(6); // Avery 3, Andrew 2, Maëve 1
+  });
+
+  it("matches by name when the gradebook has no SIS ID", () => {
+    const noSis = { ...parsed, students: parsed.students.map((s) => ({ ...s, sisUserId: "" })) };
+    const r = buildHistoryRows(noSis, { snapshotDate: snap, times: index }).find((x) => x.user === "Avery Oliver" && x.column === "Orientation Quiz");
+    expect(r.matched).toBe(true);
+  });
+
+  it("order 'date' sorts newest first", () => {
+    const sorted = buildHistoryRows(parsed, { snapshotDate: snap, times: index, order: "date" });
+    for (let i = 1; i < sorted.length; i++) expect(sorted[i - 1].dateMs).toBeGreaterThanOrEqual(sorted[i].dateMs);
+    expect(sorted[0].dateMs).toBe(snap.getTime()); // unmatched rows carry the (newest) snapshot date
+  });
+
+  it("Blackboard layout carries Attempt Submitted; compact layout adds the column only with times", () => {
+    const line = toBlackboardText(rows, true, true).split("\n").find((l) => l.includes("Avery Oliver") && l.includes("Introduce"));
+    expect(line.split("\t")[9]).toBe(`"${fmt("2026-02-04T14:00:00Z")}"`);
+    expect(toBlackboardText(rows, false, true).split("\n")[0].split("\t")).toHaveLength(COMPACT_HEADERS_WITH_TIMES.length);
+    expect(toBlackboardText(rows, false, false).split("\n")[0].split("\t")).toHaveLength(8);
+    expect(toCsvText(rows, false, true).split("\r\n")[0]).toContain("Attempt Submitted");
+  });
+
+  it("rejects a CSV from an older exporter or the wrong tool, with a useful message", () => {
+    const old = "Student SIS ID,Student Name,Assignment Name,Submitted (Local Time),Grade,Attempt,Enrollment Status\nS1,A B,X,,,1,active\n";
+    expect(() => parseSubmissionTimes(old)).toThrow(/older version/);
+    expect(() => parseSubmissionTimes(csv)).toThrow(SubmissionTimesError);
+    expect(() => parseSubmissionTimes("")).toThrow(/empty/);
+  });
+});

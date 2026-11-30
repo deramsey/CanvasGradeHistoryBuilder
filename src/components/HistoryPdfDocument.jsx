@@ -16,6 +16,13 @@ const styles = StyleSheet.create({
   cVal: { flexBasis: "10%", textAlign: "right", paddingRight: 10 },
   cPts: { flexBasis: "10%", textAlign: "right", paddingRight: 10 },
   cEvent: { flexBasis: "22%" },
+  // Narrower set used when submission/graded times are merged in
+  tUser: { flexBasis: "14%", paddingRight: 6 },
+  tCol: { flexBasis: "19%", paddingRight: 6 },
+  tVal: { flexBasis: "7%", textAlign: "right", paddingRight: 8 },
+  tPts: { flexBasis: "8%", textAlign: "right", paddingRight: 8 },
+  tDate: { flexBasis: "17%", paddingRight: 6 },
+  tEvent: { flexBasis: "18%" },
   muted: { color: "#8a5a00" },
   footer: { position: "absolute", bottom: 18, left: 32, right: 32, flexDirection: "row", justifyContent: "space-between", fontSize: 8, color: "#555555" },
 });
@@ -38,7 +45,10 @@ function chunk(rows) {
  * being lost. The snapshot date sits in each page header instead of repeating
  * on every row.
  */
-export default function HistoryPdfDocument({ rows, reportTitle, snapshotDate, generatedOn }) {
+export default function HistoryPdfDocument({ rows, hasTimes = false, reportTitle, snapshotDate, generatedOn }) {
+  const c = hasTimes
+    ? { user: styles.tUser, col: styles.tCol, val: styles.tVal, pts: styles.tPts, date: styles.tDate, event: styles.tEvent }
+    : { user: styles.cUser, col: styles.cCol, val: styles.cVal, pts: styles.cPts, event: styles.cEvent };
   const pages = chunk(rows);
   return (
     <Document title={`${reportTitle || "Course"} - Grade History`}>
@@ -48,25 +58,31 @@ export default function HistoryPdfDocument({ rows, reportTitle, snapshotDate, ge
             <Text style={styles.title}>{reportTitle || "Course"} - Grade History</Text>
             <Text style={styles.sub}>Grades as of {snapshotDate} · Report generated {generatedOn}</Text>
             <Text style={styles.note}>
-              Snapshot of current Canvas grades. Edit dates, editors and earlier values are not part of a Canvas gradebook export.
+              {hasTimes
+                ? "Current Canvas grades. Date is when the grade was given (or when work was submitted, if not yet graded); rows without a match show the date above. Editors and earlier values are not available from Canvas exports."
+                : "Snapshot of current Canvas grades. Edit dates, editors and earlier values are not part of a Canvas gradebook export."}
             </Text>
           </View>
 
           <View style={styles.headRow}>
-            <Text style={[styles.cUser, styles.bold]}>Student</Text>
-            <Text style={[styles.cCol, styles.bold]}>Column</Text>
-            <Text style={[styles.cVal, styles.bold]}>Value</Text>
-            <Text style={[styles.cPts, styles.bold]}>Points Possible</Text>
-            <Text style={[styles.cEvent, styles.bold]}>Event</Text>
+            <Text style={[c.user, styles.bold]}>Student</Text>
+            <Text style={[c.col, styles.bold]}>Column</Text>
+            <Text style={[c.val, styles.bold]}>Value</Text>
+            <Text style={[c.pts, styles.bold]}>Points Possible</Text>
+            {hasTimes && <Text style={[c.date, styles.bold]}>Date</Text>}
+            {hasTimes && <Text style={[c.date, styles.bold]}>Attempt Submitted</Text>}
+            <Text style={[c.event, styles.bold]}>Event</Text>
           </View>
 
           {pageRows.map((r, i) => (
             <View key={i} style={styles.row} wrap={false}>
-              <Text style={styles.cUser}>{r.user}</Text>
-              <Text style={styles.cCol}>{r.column}</Text>
-              <Text style={styles.cVal}>{r.value || "—"}</Text>
-              <Text style={styles.cPts}>{r.pointsPossible || "—"}</Text>
-              <Text style={[styles.cEvent, r.event === "No Grade Recorded" ? styles.muted : null]}>{r.event}</Text>
+              <Text style={c.user}>{r.user}</Text>
+              <Text style={c.col}>{r.column}</Text>
+              <Text style={c.val}>{r.value || "—"}</Text>
+              <Text style={c.pts}>{r.pointsPossible || "—"}</Text>
+              {hasTimes && <Text style={c.date}>{r.date}</Text>}
+              {hasTimes && <Text style={c.date}>{r.attemptSubmitted || "—"}</Text>}
+              <Text style={[c.event, r.event === "No Grade Recorded" ? styles.muted : null]}>{r.event}</Text>
             </View>
           ))}
 

@@ -15,6 +15,7 @@ import {
 } from "./lib/historyRows.js";
 import { guessTitleFromFilename, sanitizeFilename, formatDateForFilename, formatDateForDisplay } from "./lib/format.js";
 import { downloadBlob } from "./lib/download.js";
+import { parseSubmissionTimes } from "./lib/submissionTimes.js";
 
 // Privacy: everything below lives in this component's React state, in this tab's
 // memory. Nothing is written to localStorage/sessionStorage/IndexedDB and nothing
@@ -34,14 +35,23 @@ export default function App() {
   const [busy, setBusy] = useState(null); // null | "xls" | "csv" | "pdf"
   const [error, setError] = useState(null);
   const [doneMessage, setDoneMessage] = useState(null);
+  // Optional second file: submitted/graded times from the Canvas Grade History Exporter.
+  const [times, setTimes] = useState(null); // { index, fileName, rowCount } | null
+  const [timesError, setTimesError] = useState(null);
   // The help page is a view toggled by the URL hash (#help), so it can be
   // bookmarked. Switching to it keeps the loaded gradebook in memory.
-  const [showHelp, setShowHelp] = useState(() => window.location.hash === "#help");
+  const isHelpHash = (h) => h === "#help" || h === "#help-times";
+  const [showHelp, setShowHelp] = useState(() => isHelpHash(window.location.hash));
 
   useEffect(() => {
     const onHash = () => {
-      setShowHelp(window.location.hash === "#help");
+      const h = window.location.hash;
+      setShowHelp(isHelpHash(h));
       window.scrollTo(0, 0);
+      // The target section only exists once the help view has rendered.
+      if (h === "#help-times") {
+        requestAnimationFrame(() => document.getElementById("help-times")?.scrollIntoView());
+      }
     };
     window.addEventListener("hashchange", onHash);
     return () => window.removeEventListener("hashchange", onHash);
@@ -49,9 +59,10 @@ export default function App() {
 
   const summary = useMemo(() => (parseResult ? computeSummary(parseResult) : null), [parseResult]);
   const rows = useMemo(
-    () => (parseResult && options ? buildHistoryRows(parseResult, options) : []),
-    [parseResult, options]
+    () => (parseResult && options ? buildHistoryRows(parseResult, { ...options, times: times?.index ?? null }) : []),
+    [parseResult, options, times]
   );
+  const hasTimes = Boolean(times);
   const rowSummary = useMemo(() => summarizeRows(rows), [rows]);
 
   // Prefetch the PDF chunk with the app's own static assets, before any file is
@@ -87,12 +98,36 @@ export default function App() {
     }
   }, []);
 
+  const handleTimesFile = useCallback(async (file) => {
+    if (!file) return;
+    setDoneMessage(null);
+    if (!/\.csv$/i.test(file.name)) {
+      setTimesError(`"${file.name}" isn't a .csv file. Upload the CSV made by the Canvas Grade History Exporter.`);
+      return;
+    }
+    try {
+      const { index, rowCount } = parseSubmissionTimes(await file.text());
+      setTimes({ index, fileName: file.name, rowCount });
+      setTimesError(null);
+    } catch (e) {
+      setTimesError(e?.message || "This file couldn't be read.");
+    }
+  }, []);
+
+  const handleTimesClear = useCallback(() => {
+    setTimes(null);
+    setTimesError(null);
+    setDoneMessage(null);
+  }, []);
+
   const handleStartOver = useCallback(() => {
     setStage("upload");
     setFileName("");
     setUploadError(null);
     setParseResult(null);
     setOptions(null);
+    setTimes(null);
+    setTimesError(null);
     setReportTitle("");
     setError(null);
     setDoneMessage(null);
@@ -106,10 +141,10 @@ export default function App() {
       try {
         const name = baseName(reportTitle, new Date());
         if (kind === "xls") {
-          const bytes = toBlackboardXlsBytes(rows, options.blackboardLayout);
+          const bytes = toBlackboardXlsBytes(rows, options.blackboardLayout, hasTimes);
           downloadBlob(new Blob([bytes], { type: "application/vnd.ms-excel" }), `${name}.xls`);
         } else if (kind === "csv") {
-          downloadBlob(new Blob([toCsvText(rows, options.blackboardLayout)], { type: "text/csv;charset=utf-8" }), `${name}.csv`);
+          downloadBlob(new Blob([toCsvText(rows, options.blackboardLayout, hasTimes)], { type: "text/csv;charset=utf-8" }), `${name}.csv`);
         } else {
           const [{ pdf }, { default: HistoryPdfDocument }] = await Promise.all([
             import("@react-pdf/renderer"),
@@ -118,6 +153,7 @@ export default function App() {
           const blob = await pdf(
             <HistoryPdfDocument
               rows={rows}
+              hasTimes={hasTimes}
               reportTitle={reportTitle}
               snapshotDate={formatBlackboardDate(options.snapshotDate)}
               generatedOn={formatDateForDisplay(new Date())}
@@ -133,7 +169,7 @@ export default function App() {
         setBusy(null);
       }
     },
-    [rows, options, reportTitle]
+    [rows, options, reportTitle, hasTimes]
   );
 
   return (
@@ -156,6 +192,10 @@ export default function App() {
           onTitleChange={setReportTitle}
           rows={rows}
           rowSummary={rowSummary}
+          times={times}
+          timesError={timesError}
+          onTimesFile={handleTimesFile}
+          onTimesClear={handleTimesClear}
           busy={busy}
           error={error}
           doneMessage={doneMessage}

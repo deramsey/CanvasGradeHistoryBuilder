@@ -275,3 +275,10 @@ h1 {
 .help-defs dd { margin: 2px 0 0 0; }
 .help-limits { padding-left: 22px; background: #fff8e6; border: 1px solid #f0d896; border-radius: 8px; padding-top: 12px; padding-bottom: 12px; padding-right: 16px; padding-left: 36px; }
 .help-limits li { margin-bottom: 10px; }
+
+/* --- Optional exporter times --- */
+.times-help, .times-status { margin: 4px 0 12px; line-height: 1.5; font-size: 0.92rem; }
+.file-button { display: inline-block; cursor: pointer; font-size: 0.95rem; }
+.file-button:focus-within { outline: 3px solid #1b5fad; outline-offset: 2px; }
+.secondary-button.small { padding: 8px 14px; font-size: 0.9rem; }
+.error-message { margin-bottom: 12px; }

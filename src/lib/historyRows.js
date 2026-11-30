@@ -14,6 +14,7 @@
 
 import Papa from "papaparse";
 import { classifyCell } from "./parseGradebook.js";
+import { lookupTimes } from "./submissionTimes.js";
 
 /** Blackboard's exact header row, in order (from a real Blackboard download). */
 export const BLACKBOARD_HEADERS = [
@@ -42,11 +43,25 @@ export const COMPACT_HEADERS = [
   "Event",
 ];
 
+/** Compact layout when submission/graded times were merged in. */
+export const COMPACT_HEADERS_WITH_TIMES = [
+  "Date",
+  "Column",
+  "User",
+  "Student ID",
+  "Type",
+  "Value",
+  "Points Possible",
+  "Attempt Submitted",
+  "Event",
+];
+
 export const EVENTS = {
   graded: "Current Grade",
   excused: "Excused",
   missing: "No Grade Recorded",
   upcoming: "Not Yet Graded",
+  needsGrading: "Submitted (needs grading)",
   total: "Course Total",
 };
 
@@ -95,7 +110,13 @@ export function displayName(canvasName, firstLast) {
  *   firstLast: boolean            -- show "First Last" instead of "Last, First"
  *   includeUpcoming: boolean      -- also list assignments nobody has a grade for yet
  *   includeTotals: boolean        -- add Current Score / Current Grade rows per student
- *   order: "assignment" | "student"
+ *   order: "assignment" | "student" | "date"   ("date" = newest first, like Blackboard)
+ *   times: Map | null             -- from parseSubmissionTimes(); adds real submitted/graded times
+ *
+ * Date column rule: when times are loaded, a row's Date is when it was graded
+ * (or, for submitted work still waiting on a grade, when it was submitted --
+ * Blackboard's "Attempt submitted (needs grading)" does the same). Rows with
+ * no matching time keep the snapshot date.
  *
  * Each row is a plain object; serializers pick the columns they need.
  */
@@ -106,25 +127,34 @@ export function buildHistoryRows(parseResult, options) {
     includeUpcoming = false,
     includeTotals = false,
     order = "assignment",
+    times = null,
   } = options;
   const { assignments, students } = parseResult;
   const date = formatBlackboardDate(snapshotDate);
 
-  const make = (student, column, type, value, pointsPossible, event) => ({
-    date,
-    column,
-    user: displayName(student.name, firstLast),
-    studentId: student.sisUserId || student.id || "",
-    type,
-    value,
-    pointsPossible,
-    event,
-  });
+  const make = (student, column, type, value, pointsPossible, event, hit = null) => {
+    let when = null;
+    if (hit) when = hit.graded || (event === EVENTS.needsGrading ? hit.submitted : null);
+    return {
+      date: when ? formatBlackboardDate(when) : date,
+      dateMs: (when || snapshotDate).getTime(),
+      column,
+      user: displayName(student.name, firstLast),
+      studentId: student.sisUserId || student.id || "",
+      type,
+      value,
+      pointsPossible,
+      attemptSubmitted: hit?.submitted ? formatBlackboardDate(hit.submitted) : "",
+      matched: Boolean(hit),
+      event,
+    };
+  };
 
   const forStudent = (student) => {
     const out = [];
     for (const a of assignments) {
       const cell = classifyCell(student.cells[a.key], a.upcoming);
+      const hit = times ? lookupTimes(times, student, a.title, displayName(student.name, true)) : null;
       if (cell.type === "upcoming") {
         if (includeUpcoming) {
           out.push(make(student, a.title, "Grade", "", a.pointsPossible, EVENTS.upcoming));
@@ -132,11 +162,15 @@ export function buildHistoryRows(parseResult, options) {
         continue;
       }
       if (cell.type === "excused") {
-        out.push(make(student, a.title, "Grade", "EX", a.pointsPossible, EVENTS.excused));
+        out.push(make(student, a.title, "Grade", "EX", a.pointsPossible, EVENTS.excused, hit));
       } else if (cell.type === "missing") {
-        out.push(make(student, a.title, "Grade", "", a.pointsPossible, EVENTS.missing));
+        // A blank score with a submission on file is work waiting to be graded.
+        const waiting = hit?.submitted && !hit.graded;
+        out.push(
+          make(student, a.title, "Grade", "", a.pointsPossible, waiting ? EVENTS.needsGrading : EVENTS.missing, hit)
+        );
       } else {
-        out.push(make(student, a.title, "Grade", cell.display, a.pointsPossible, EVENTS.graded));
+        out.push(make(student, a.title, "Grade", cell.display, a.pointsPossible, EVENTS.graded, hit));
       }
     }
     return out;
@@ -155,6 +189,12 @@ export function buildHistoryRows(parseResult, options) {
 
   if (order === "student") {
     return students.flatMap((s) => [...forStudent(s), ...(includeTotals ? totalsFor(s) : [])]);
+  }
+
+  if (order === "date") {
+    const all = students.flatMap((s) => [...forStudent(s), ...(includeTotals ? totalsFor(s) : [])]);
+    // Array.prototype.sort is stable, so ties keep roster/assignment order.
+    return all.sort((a, b) => b.dateMs - a.dateMs);
   }
 
   // order === "assignment": gradebook column order, students in roster order within each.
@@ -181,7 +221,7 @@ function safeText(s) {
   return /^[=+@\t\r]/.test(t) || /^-(?!\d)/.test(t) ? `'${t}` : t;
 }
 
-function rowToFields(row, blackboardLayout) {
+function rowToFields(row, blackboardLayout, hasTimes = false) {
   if (blackboardLayout) {
     return [
       row.date,
@@ -190,7 +230,20 @@ function rowToFields(row, blackboardLayout) {
       safeText(row.user),
       row.type,
       row.value,
-      "", // Attempt Submitted -- not in a Canvas export
+      row.attemptSubmitted, // empty unless Exporter times were merged in
+      row.event,
+    ];
+  }
+  if (hasTimes) {
+    return [
+      row.date,
+      safeText(row.column),
+      safeText(row.user),
+      safeText(row.studentId),
+      row.type,
+      row.value,
+      row.pointsPossible,
+      row.attemptSubmitted,
       row.event,
     ];
   }
@@ -206,8 +259,9 @@ function rowToFields(row, blackboardLayout) {
   ];
 }
 
-export function headersFor(blackboardLayout) {
-  return blackboardLayout ? BLACKBOARD_HEADERS : COMPACT_HEADERS;
+export function headersFor(blackboardLayout, hasTimes = false) {
+  if (blackboardLayout) return BLACKBOARD_HEADERS;
+  return hasTimes ? COMPACT_HEADERS_WITH_TIMES : COMPACT_HEADERS;
 }
 
 const q = (s) => `"${String(s ?? "").replace(/"/g, '""')}"`;
@@ -217,11 +271,11 @@ const q = (s) => `"${String(s ?? "").replace(/"/g, '""')}"`;
  * every field double-quoted, LF line endings, two empty trailing fields on
  * each line. Matched here byte-for-byte for the Blackboard layout.
  */
-export function toBlackboardText(rows, blackboardLayout) {
+export function toBlackboardText(rows, blackboardLayout, hasTimes = false) {
   const tail = blackboardLayout ? "\t\t" : "";
   const lines = [
-    headersFor(blackboardLayout).map(q).join("\t") + tail,
-    ...rows.map((r) => rowToFields(r, blackboardLayout).map(q).join("\t") + tail),
+    headersFor(blackboardLayout, hasTimes).map(q).join("\t") + tail,
+    ...rows.map((r) => rowToFields(r, blackboardLayout, hasTimes).map(q).join("\t") + tail),
   ];
   return lines.join("\n") + "\n";
 }
@@ -239,16 +293,16 @@ export function encodeUtf16le(text) {
   return out;
 }
 
-export function toBlackboardXlsBytes(rows, blackboardLayout) {
-  return encodeUtf16le(toBlackboardText(rows, blackboardLayout));
+export function toBlackboardXlsBytes(rows, blackboardLayout, hasTimes = false) {
+  return encodeUtf16le(toBlackboardText(rows, blackboardLayout, hasTimes));
 }
 
 /** UTF-8 with BOM so Excel reads accents correctly. */
-export function toCsvText(rows, blackboardLayout) {
+export function toCsvText(rows, blackboardLayout, hasTimes = false) {
   const csv = Papa.unparse(
     {
-      fields: headersFor(blackboardLayout),
-      data: rows.map((r) => rowToFields(r, blackboardLayout)),
+      fields: headersFor(blackboardLayout, hasTimes),
+      data: rows.map((r) => rowToFields(r, blackboardLayout, hasTimes)),
     },
     { newline: "\r\n" }
   );
@@ -258,6 +312,14 @@ export function toCsvText(rows, blackboardLayout) {
 /** Distinct counts for the preview screen. */
 export function summarizeRows(rows) {
   const byEvent = {};
-  for (const r of rows) byEvent[r.event] = (byEvent[r.event] || 0) + 1;
-  return { total: rows.length, byEvent };
+  let matchable = 0;
+  let matched = 0;
+  for (const r of rows) {
+    byEvent[r.event] = (byEvent[r.event] || 0) + 1;
+    if (r.type === "Grade" && r.event !== EVENTS.upcoming) {
+      matchable++;
+      if (r.matched) matched++;
+    }
+  }
+  return { total: rows.length, byEvent, matchable, matched };
 }

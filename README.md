@@ -1,6 +1,6 @@
 # Grade History Report Generator
 
-Version 1.0.0
+Version 1.1.0
 
 A front-end-only web app (Vite + React) that turns a Canvas gradebook CSV into a Blackboard-style grade history: a tab-delimited `.xls` in Blackboard's exact layout, a CSV, and a printable PDF. Sibling of the Gradebook Progress Report Generator; it reuses that tool's pattern-based gradebook parser and its privacy design.
 
@@ -12,6 +12,16 @@ Blackboard's grade history is an **audit log**: one row per grade change, with t
 - `Last Edited by: Name / Username / Role / IP Address` and `Attempt Submitted` are present in the Blackboard layout but **empty**. They are never guessed.
 - `Event` is `Current Grade`, `Excused`, `No Grade Recorded` (blank cell on an assignment others were graded on), optionally `Not Yet Graded` (blank for everyone), and `Course Total` for the optional total rows.
 - Real change history in Canvas lives in its Grade Change Log / submission versions (API), which is what `CanvasGradeHistoryExporter` reads. That tool needs a token; this one never touches Canvas.
+
+## Real submission and graded times (v1.1.0, optional)
+
+Canvas keeps submission and grading times in its submissions data, not in the gradebook CSV. So the review screen has an optional second upload: the CSV from the **Canvas Grade History Exporter v1.1.0+** (which now adds `Submitted At (UTC)` and `Graded At (UTC)` columns and can include graded-but-never-submitted work). The two files are matched by SIS ID (falling back to the student's name) plus assignment title, using the latest attempt.
+
+- A matched row's `Date` is when it was graded; `Attempt Submitted` is when the student submitted (empty for never-submitted work such as an entered zero).
+- Submitted work with a blank grade becomes `Submitted (needs grading)`, dated at submission, like Blackboard's event of the same name.
+- Unmatched rows keep the snapshot date. The screen reports "Matched X of Y grade rows".
+- Times display in the browser's time zone. Canvas keeps only the latest grading time per attempt, so this is still not a full change log, and the "Last Edited by" columns stay empty.
+- Extra sort option: Date, newest first (Blackboard's order).
 
 ## Outputs
 
@@ -31,19 +41,21 @@ Same as the Progress Report Generator: no backend, no storage, and a Content-Sec
 
 ```
 npm install --legacy-peer-deps   # plain `npm install` hit an npm arborist bug here
-npm test                         # 13 vitest cases
+npm test                         # 23 vitest cases
 npm run build
 npx vercel --prod                # zero-config static deploy
 ```
+
+Help page: every screen links to `#help` (`src/components/HelpPage.jsx`), which has step-by-step instructions, an Event column glossary, and a list of what the tool can't do compared with Blackboard's grade history. Visiting it keeps the loaded gradebook in memory.
 
 Source: `src/lib/historyRows.js` (row building + serializers), `src/lib/parseGradebook.js` (shared parser), `src/components/` (upload, preview/options, PDF), `src/App.jsx`.
 
 ## Testing done
 
-- 13 unit tests: Blackboard date format, filename timestamp guessing, name flipping, Test Student exclusion, graded/excused/missing/upcoming classification, ordering, header line identical to a real Blackboard download, 13-field rows, UTF-16LE round trip, formula-injection guard, CSV quoting.
+- 23 unit tests (13 for the base report, 10 for the time merge: latest-attempt choice, graded-never-submitted, needs-grading, name fallback, unmatched rows, date sort, layouts, old-exporter CSV rejection): Blackboard date format, filename timestamp guessing, name flipping, Test Student exclusion, graded/excused/missing/upcoming classification, ordering, header line identical to a real Blackboard download, 13-field rows, UTF-16LE round trip, formula-injection guard, CSV quoting.
 - Browser end-to-end (Playwright, production build): upload, preview, all three downloads, option toggles, zero requests after load, zero console errors, axe-core 0 violations on both screens.
 - Not yet run against one of your real Canvas gradebook exports. Try one before relying on it.
 
 ## Phase 2 ideas
 
-Merge in real change history from Canvas Grade History Exporter's CSV (adds true timestamps and attempt times), multi-file merge for cross-listed sections, an editor/instructor name field, per-student PDFs.
+A grader-name column (Canvas has `grader_id`, which needs a user lookup in the Exporter), multi-file merge for cross-listed sections, an editor/instructor name field, per-student PDFs.

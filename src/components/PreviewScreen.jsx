@@ -12,6 +12,10 @@ export default function PreviewScreen({
   onTitleChange,
   rows,
   rowSummary,
+  times,
+  timesError,
+  onTimesFile,
+  onTimesClear,
   busy,
   error,
   doneMessage,
@@ -21,6 +25,7 @@ export default function PreviewScreen({
   const id = useId();
   const set = (patch) => onOptionsChange({ ...options, ...patch });
   const eventEntries = Object.entries(rowSummary.byEvent);
+  const timesInputId = `${id}-times`;
 
   return (
     <div className="preview-screen">
@@ -62,6 +67,46 @@ export default function PreviewScreen({
       )}
 
       <fieldset className="options">
+        <legend>Submission and graded times (optional)</legend>
+        {times ? (
+          <>
+            <p className="times-status" role="status">
+              Loaded <strong>{times.fileName}</strong>. Matched {rowSummary.matched} of{" "}
+              {rowSummary.matchable} grade rows. Matched rows now show the time the grade was
+              given in the Date column and the time the student submitted in Attempt Submitted.
+              {rowSummary.matched < rowSummary.matchable &&
+                " Unmatched rows keep the \"Grades as of\" date above."}
+            </p>
+            <button type="button" className="secondary-button small" onClick={onTimesClear}>
+              Remove this file
+            </button>
+          </>
+        ) : (
+          <>
+            <p className="times-help">
+              A Canvas gradebook has no submission or graded times. To add them, export this
+              course with the Canvas Grade History Exporter (version 1.1.0 or newer) and add its
+              CSV here. <a className="help-link" href="#help-times">How?</a>
+            </p>
+            <label htmlFor={timesInputId} className="secondary-button file-button">
+              Choose Grade History Exporter CSV
+              <input
+                id={timesInputId}
+                type="file"
+                accept=".csv,text/csv"
+                className="visually-hidden-input"
+                onChange={(e) => {
+                  onTimesFile(e.target.files?.[0]);
+                  e.target.value = "";
+                }}
+              />
+            </label>
+          </>
+        )}
+        {timesError && <p className="error-message" role="alert">{timesError}</p>}
+      </fieldset>
+
+      <fieldset className="options">
         <legend>Options</legend>
         <label className="check">
           <input type="checkbox" checked={options.blackboardLayout} onChange={(e) => set({ blackboardLayout: e.target.checked })} />
@@ -89,6 +134,9 @@ export default function PreviewScreen({
           </label>
           <label>
             <input type="radio" name={`${id}-o`} checked={options.order === "student"} onChange={() => set({ order: "student" })} /> Student, then assignment
+          </label>
+          <label>
+            <input type="radio" name={`${id}-o`} checked={options.order === "date"} onChange={() => set({ order: "date" })} /> Date, newest first
           </label>
         </div>
       </fieldset>
@@ -124,12 +172,12 @@ export default function PreviewScreen({
         <table className="preview-table">
           <caption>Preview: first {Math.min(PREVIEW_ROWS, rows.length)} of {rows.length} rows</caption>
           <thead>
-            <tr><th scope="col">Date</th><th scope="col">Column</th><th scope="col">User</th><th scope="col">Type</th><th scope="col">Value</th><th scope="col">Event</th></tr>
+            <tr><th scope="col">Date</th><th scope="col">Column</th><th scope="col">User</th><th scope="col">Type</th><th scope="col">Value</th>{times && <th scope="col">Attempt Submitted</th>}<th scope="col">Event</th></tr>
           </thead>
           <tbody>
             {rows.slice(0, PREVIEW_ROWS).map((r, i) => (
               <tr key={i}>
-                <td>{r.date}</td><td>{r.column}</td><td>{r.user}</td><td>{r.type}</td><td>{r.value || "—"}</td><td>{r.event}</td>
+                <td>{r.date}</td><td>{r.column}</td><td>{r.user}</td><td>{r.type}</td><td>{r.value || "—"}</td>{times && <td>{r.attemptSubmitted || "—"}</td>}<td>{r.event}</td>
               </tr>
             ))}
           </tbody>

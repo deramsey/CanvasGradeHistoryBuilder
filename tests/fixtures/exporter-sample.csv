@@ -1,0 +1,8 @@
+﻿Student SIS ID,Student Name,Assignment Name,Submitted (Local Time),Grade,Attempt,Enrollment Status,Graded (Local Time),Submitted At (UTC),Graded At (UTC)
+S0002,Andrew Frye,Introduce Yourself,2026-02-04 03:00 PM,100,1,active,2026-02-06 12:31 PM,2026-02-04T20:00:00Z,2026-02-06T17:31:00Z
+S0002,Andrew Frye,Orientation Quiz,,0,,active,2026-02-07 11:01 AM,,2026-02-07T16:01:43Z
+S0001,Avery Oliver,Introduce Yourself,2026-02-04 09:00 AM,100,1,active,2026-02-06 12:30 PM,2026-02-04T14:00:00Z,2026-02-06T17:30:00Z
+S0001,Avery Oliver,"Lab 1: ""Basics""",2026-02-05 09:00 AM,30,1,active,2026-02-06 05:00 AM,2026-02-05T14:00:00Z,2026-02-06T10:00:00Z
+S0001,Avery Oliver,"Lab 1: ""Basics""",2026-02-07 09:00 AM,45,2,active,2026-02-08 06:15 AM,2026-02-07T14:00:00Z,2026-02-08T11:15:00Z
+S0001,Avery Oliver,Orientation Quiz,2026-02-03 10:00 AM,1,1,active,2026-02-03 10:00 AM,2026-02-03T15:00:00Z,2026-02-03T15:00:05Z
+S0004,Maëve O'Brien,"Lab 1: ""Basics""",2026-02-09 03:00 PM,,1,active,,2026-02-09T20:00:00Z,

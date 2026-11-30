@@ -51,6 +51,33 @@ export default function HelpPage() {
           a timestamp, the tool filled it in for you. Otherwise it starts as
           the current time. Set it to when you actually exported the gradebook.
         </li>
+        <li id="help-times">
+          <strong>Optional: add real submission and graded times.</strong> A
+          Canvas gradebook has none of these, but Canvas's submissions data
+          does. To use it, open the Canvas Grade History Exporter app (version
+          1.1.0 or newer), connect to Canvas, find the same course, leave
+          "Include graded work that was never submitted" checked, and export
+          the CSV. Then on the review screen of this tool, under
+          "Submission and graded times", choose that CSV. The tool lines the
+          two files up by student and assignment name, and tells you how
+          many rows matched. Matched rows get two real times:
+          <ul>
+            <li>
+              <em>Date</em> becomes when the grade was given, the same
+              meaning it has in Blackboard. For work that was submitted but
+              has no grade yet, it is the submission time and the Event says
+              "Submitted (needs grading)".
+            </li>
+            <li>
+              <em>Attempt Submitted</em> becomes when the student turned the
+              work in. It stays empty for work the student never submitted,
+              such as a zero you entered.
+            </li>
+          </ul>
+          Rows that don't match keep the "Grades as of" date. Use the CSV
+          from the same course and export it close to the time you export
+          the gradebook, so the two agree.
+        </li>
         <li>
           <strong>Choose your options.</strong>
           <ul>
@@ -77,7 +104,9 @@ export default function HelpPage() {
             </li>
             <li>
               <em>Sort order</em> lists rows by assignment and then student
-              (the default), or by student and then assignment.
+              (the default), by student and then assignment, or by date with
+              the newest first, which is how Blackboard lists them. Date
+              order is most useful once you've added the times file.
             </li>
           </ul>
         </li>
@@ -115,7 +144,13 @@ export default function HelpPage() {
         <dd>
           The cell is blank, but at least one other student has a grade. The
           student may not have submitted, or the work may not be graded yet.
-          A Canvas export can't tell those apart.
+          Without the Grade History Exporter CSV, a Canvas export can't tell
+          those apart.
+        </dd>
+        <dt>Submitted (needs grading)</dt>
+        <dd>
+          The student submitted this, and Canvas has no grade for it yet.
+          Only shown when you've added the Grade History Exporter CSV.
         </dd>
         <dt>Not Yet Graded</dt>
         <dd>Nobody has a grade for this assignment. Only shown if you turn that option on.</dd>
@@ -133,47 +168,40 @@ export default function HelpPage() {
 
       <h2 id="limits">What this tool can't do compared with Blackboard's grade history</h2>
       <p>
-        A Canvas gradebook export only holds each student's <em>current</em>{" "}
-        grades. Blackboard's grade history is a log of every change. Because
-        of that, this tool cannot:
+        Blackboard's grade history is a log of every change. A Canvas
+        gradebook export only holds each student's <em>current</em> grades,
+        and even with the Grade History Exporter's CSV added, Canvas only
+        keeps the latest grading time for each attempt. So this tool cannot:
       </p>
       <ul className="help-limits">
         <li>
           <strong>Show change history.</strong> You get one row per grade as
           it stands now. Earlier scores, regrades, and grades that were
-          changed or cleared are not in the file.
+          changed or cleared are not in the file. If a grade was changed three
+          times, you see only the latest time.
         </li>
         <li>
-          <strong>Show when each grade was entered.</strong> Every row has the
-          same date, the "Grades as of" time you set. Blackboard gives each
-          change its own date and time.
+          <strong>Show real dates without the extra file.</strong> With only
+          the gradebook CSV, every row has the same date, the "Grades as of"
+          time you set, and "Attempt Submitted" is empty. Adding the Grade
+          History Exporter CSV fills them in for the rows that match.
         </li>
         <li>
           <strong>Show who entered or changed a grade.</strong> The "Last
-          Edited by" name, username, role and IP address columns are empty.
-          That means it can't show whether a student, an instructor, or
+          Edited by" name, username, role and IP address columns are always
+          empty. That means it can't show whether a student, an instructor, or
           someone else made an entry.
         </li>
         <li>
-          <strong>Show when a student submitted.</strong> The "Attempt
-          Submitted" column is empty.
-        </li>
-        <li>
           <strong>Tell an override from an attempt grade,</strong> or show
-          Blackboard's other events such as "Attempt submitted (needs
-          grading)" or "Attempt Grade Cleared". Events here are limited to the
-          five listed above.
-        </li>
-        <li>
-          <strong>Tell whether a blank grade was submitted or not.</strong>{" "}
-          Blackboard logs submissions that are waiting to be graded. A Canvas
-          export shows only that the cell is blank.
+          Blackboard's other events such as "Attempt Grade Cleared". Events
+          here are limited to the six listed above.
         </li>
       </ul>
       <p>
-        If you need real change history from Canvas, it has to come from
-        Canvas itself (its grade change log and submission history, which
-        need admin or API access), not from the gradebook CSV.
+        If you need every change with who made it, that has to come from
+        Canvas itself (its grade change log, which needs admin or API
+        access), not from these two CSV files.
       </p>
 
       <p>
