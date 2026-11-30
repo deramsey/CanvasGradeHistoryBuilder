@@ -15,12 +15,20 @@ Blackboard's grade history is an **audit log**: one row per grade change, with t
 
 ## Real submission and graded times (v1.1.0, optional)
 
-Canvas keeps submission and grading times in its submissions data, not in the gradebook CSV. So the review screen has an optional second upload: the CSV from the **Canvas Grade History Exporter v1.1.0+** (which now adds `Submitted At (UTC)` and `Graded At (UTC)` columns and can include graded-but-never-submitted work). The two files are matched by SIS ID (falling back to the student's name) plus assignment title, using the latest attempt.
+### Bookmarklet (no token needed)
+The help page and review screen include a **Canvas Grade Times** bookmarklet. The instructor drags it to the bookmarks bar once, opens any page of their course in Canvas while signed in, and clicks it. It reads the roster and submissions from Canvas's own web API using the browser's existing login session (same-origin, GET only, follows `Link` pagination, strips Canvas's `while(1);` prefix), then downloads `canvas-times-<courseId>-<date>.csv` in the same columns the Exporter writes. Nothing is sent anywhere else.
+
+- Source: `bookmarklet/canvas-times.js`. `npm run bookmarklet` (also run automatically before `build` and `test`) minifies it with esbuild into the generated `src/lib/bookmarkletCode.js`.
+- UI: `src/components/BookmarkletInstall.jsx` (drag link, copy button, show-code box). React blocks `javascript:` hrefs, so the href is set in an effect; this page's CSP would block a click, so clicking only explains to drag it.
+- Not yet verified against CCC's real Canvas. Tested against a mock Canvas (pagination, `while(1);`). Some institutions block bookmarklets (Canvas/IT content-security policy); the help page gives a browser-console fallback and points to the Exporter app.
+
+Canvas keeps submission and grading times in its submissions data, not in the gradebook CSV. So the review screen has an optional second upload: the CSV from the **Canvas Grade History Exporter v1.1.0+** (which now adds `Submitted At (ISO)` and `Graded At (ISO)` columns, in Eastern time with the UTC offset, e.g. `2026-02-04T15:00:00-05:00`; the earlier `(UTC)` column names are still accepted and can include graded-but-never-submitted work). The two files are matched by SIS ID (falling back to the student's name) plus assignment title, using the latest attempt.
 
 - A matched row's `Date` is when it was graded; `Attempt Submitted` is when the student submitted (empty for never-submitted work such as an entered zero).
 - Submitted work with a blank grade becomes `Submitted (needs grading)`, dated at submission, like Blackboard's event of the same name.
 - Unmatched rows keep the snapshot date. The screen reports "Matched X of Y grade rows".
 - Times display in the browser's time zone. Canvas keeps only the latest grading time per attempt, so this is still not a full change log, and the "Last Edited by" columns stay empty.
+- Older exporter CSVs (before the graded-time update) are also accepted: their submission times are read from the `Submitted (Local Time)` column as US Eastern, and there are no graded times.
 - Extra sort option: Date, newest first (Blackboard's order).
 
 ## Outputs
@@ -41,7 +49,7 @@ Same as the Progress Report Generator: no backend, no storage, and a Content-Sec
 
 ```
 npm install --legacy-peer-deps   # plain `npm install` hit an npm arborist bug here
-npm test                         # 23 vitest cases
+npm test                         # 27 vitest cases
 npm run build
 npx vercel --prod                # zero-config static deploy
 ```
@@ -52,7 +60,7 @@ Source: `src/lib/historyRows.js` (row building + serializers), `src/lib/parseGra
 
 ## Testing done
 
-- 23 unit tests (13 for the base report, 10 for the time merge: latest-attempt choice, graded-never-submitted, needs-grading, name fallback, unmatched rows, date sort, layouts, old-exporter CSV rejection): Blackboard date format, filename timestamp guessing, name flipping, Test Student exclusion, graded/excused/missing/upcoming classification, ordering, header line identical to a real Blackboard download, 13-field rows, UTF-16LE round trip, formula-injection guard, CSV quoting.
+- 27 unit tests (13 for the base report, 14 for the time merge: latest-attempt choice, graded-never-submitted, needs-grading, name fallback, unmatched rows, date sort, layouts, old-exporter CSV rejection): Blackboard date format, filename timestamp guessing, name flipping, Test Student exclusion, graded/excused/missing/upcoming classification, ordering, header line identical to a real Blackboard download, 13-field rows, UTF-16LE round trip, formula-injection guard, CSV quoting.
 - Browser end-to-end (Playwright, production build): upload, preview, all three downloads, option toggles, zero requests after load, zero console errors, axe-core 0 violations on both screens.
 - Not yet run against one of your real Canvas gradebook exports. Try one before relying on it.
 

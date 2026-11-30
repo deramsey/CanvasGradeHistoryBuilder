@@ -106,8 +106,8 @@ export default function App() {
       return;
     }
     try {
-      const { index, rowCount } = parseSubmissionTimes(await file.text());
-      setTimes({ index, fileName: file.name, rowCount });
+      const parsedTimes = parseSubmissionTimes(await file.text());
+      setTimes({ ...parsedTimes, fileName: file.name });
       setTimesError(null);
     } catch (e) {
       setTimesError(e?.message || "This file couldn't be read.");

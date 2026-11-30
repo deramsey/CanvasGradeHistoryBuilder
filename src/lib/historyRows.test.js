@@ -117,7 +117,7 @@ describe("serializers", () => {
   });
 });
 
-import { parseSubmissionTimes, SubmissionTimesError, normTitle } from "./submissionTimes.js";
+import { parseSubmissionTimes, SubmissionTimesError, normTitle, parseLocalDisplay } from "./submissionTimes.js";
 import { COMPACT_HEADERS_WITH_TIMES, summarizeRows } from "./historyRows.js";
 
 describe("merging Grade History Exporter times", () => {
@@ -188,9 +188,41 @@ describe("merging Grade History Exporter times", () => {
     expect(toCsvText(rows, false, true).split("\r\n")[0]).toContain("Attempt Submitted");
   });
 
-  it("rejects a CSV from an older exporter or the wrong tool, with a useful message", () => {
-    const old = "Student SIS ID,Student Name,Assignment Name,Submitted (Local Time),Grade,Attempt,Enrollment Status\nS1,A B,X,,,1,active\n";
-    expect(() => parseSubmissionTimes(old)).toThrow(/older version/);
+  it("still accepts the (UTC) column names written by exporter v1.1.0 first release", () => {
+    const utc = "Student SIS ID,Student Name,Assignment Name,Attempt,Submitted At (UTC),Graded At (UTC)\nS0001,Avery Oliver,Orientation Quiz,1,2026-02-03T15:00:00Z,2026-02-03T15:00:05Z\n";
+    const { index: idx } = parseSubmissionTimes(utc);
+    const r = buildHistoryRows(parsed, { snapshotDate: snap, times: idx }).find((x) => x.user === "Avery Oliver" && x.column === "Orientation Quiz");
+    expect(r.date).toBe(fmt("2026-02-03T15:00:05Z"));
+  });
+
+  it("reads offset times (Eastern) as the same instant", () => {
+    expect(fmt("2026-02-03T10:00:05-05:00")).toBe(fmt("2026-02-03T15:00:05Z"));
+  });
+
+  it("reads Eastern display times, including daylight saving", () => {
+    expect(parseLocalDisplay("2026-02-04 03:00 PM").toISOString()).toBe("2026-02-04T20:00:00.000Z"); // EST
+    expect(parseLocalDisplay("2026-03-10 08:00 AM").toISOString()).toBe("2026-03-10T12:00:00.000Z"); // EDT
+    expect(parseLocalDisplay("2026-02-04 12:05 AM").toISOString()).toBe("2026-02-04T05:05:00.000Z");
+    expect(parseLocalDisplay("2026-02-04 12:05 PM").toISOString()).toBe("2026-02-04T17:05:00.000Z");
+    expect(parseLocalDisplay("garbage")).toBeNull();
+  });
+
+  it("accepts the OLD exporter CSV (no ISO columns) by reading its local-time columns", () => {
+    const old = readFileSync(new URL("../../tests/fixtures/exporter-old-v1.csv", import.meta.url), "utf8");
+    const res = parseSubmissionTimes(old);
+    expect(res.legacy).toBe(true);
+    expect(res.gradedCount).toBe(0);
+    expect(res.submittedCount).toBeGreaterThan(0);
+    const r = buildHistoryRows(parsed, { snapshotDate: snap, times: res.index }).find((x) => x.user === "Avery Oliver" && x.column === "Introduce Yourself");
+    expect(r.attemptSubmitted).toBe(fmt("2026-02-04T14:00:00Z")); // 09:00 AM EST
+    expect(r.date).toBe(formatBlackboardDate(snap)); // no graded time in an old file
+    const waiting = buildHistoryRows(parsed, { snapshotDate: snap, times: res.index }).find((x) => x.user === "Maëve O'Brien" && x.column.startsWith("Lab 1"));
+    expect(waiting.event).toBe(EVENTS.needsGrading);
+  });
+
+  it("rejects a file with no time columns at all, and the wrong kind of file", () => {
+    const none = "Student SIS ID,Student Name,Assignment Name,Grade,Attempt\nS1,A B,X,5,1\n";
+    expect(() => parseSubmissionTimes(none)).toThrow(/no submission or graded time/);
     expect(() => parseSubmissionTimes(csv)).toThrow(SubmissionTimesError);
     expect(() => parseSubmissionTimes("")).toThrow(/empty/);
   });

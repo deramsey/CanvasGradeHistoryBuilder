@@ -1,3 +1,4 @@
+import BookmarkletInstall from "./BookmarkletInstall.jsx";
 /**
  * Full instructions plus a plain list of what this tool can't do compared with
  * Blackboard's grade history. Reached via the "#help" link on every screen, so
@@ -54,13 +55,32 @@ export default function HelpPage() {
         <li id="help-times">
           <strong>Optional: add real submission and graded times.</strong> A
           Canvas gradebook has none of these, but Canvas's submissions data
-          does. To use it, open the Canvas Grade History Exporter app (version
-          1.1.0 or newer), connect to Canvas, find the same course, leave
-          "Include graded work that was never submitted" checked, and export
-          the CSV. Then on the review screen of this tool, under
-          "Submission and graded times", choose that CSV. The tool lines the
-          two files up by student and assignment name, and tells you how
-          many rows matched. Matched rows get two real times:
+          does. The "Canvas Grade Times" bookmark below reads it for you
+          while you're signed in to Canvas. It needs no access token or
+          password, and the data goes only to your own computer.
+          <BookmarkletInstall />
+          <ol>
+            <li>
+              <strong>Step 2:</strong> In Canvas, open the course you want
+              (any page of it, such as Home or Grades).
+            </li>
+            <li>
+              <strong>Step 3:</strong> Click the "Canvas Grade Times" bookmark
+              in your bookmarks bar. A small box in the top right corner shows
+              progress. A large course can take a minute.
+            </li>
+            <li>
+              <strong>Step 4:</strong> When the box says Done, a CSV file has
+              been downloaded (named canvas-times-, then the course number).
+            </li>
+            <li>
+              <strong>Step 5:</strong> Back on the review screen of this tool,
+              under "Submission and graded times", choose that CSV. The tool
+              lines the two files up by student and assignment name, and tells
+              you how many rows matched.
+            </li>
+          </ol>
+          Matched rows get two real times:
           <ul>
             <li>
               <em>Date</em> becomes when the grade was given, the same
@@ -74,9 +94,19 @@ export default function HelpPage() {
               such as a zero you entered.
             </li>
           </ul>
-          Rows that don't match keep the "Grades as of" date. Use the CSV
-          from the same course and export it close to the time you export
-          the gradebook, so the two agree.
+          Rows that don't match keep the "Grades as of" date. Download the
+          gradebook and run the bookmark close together in time so the two
+          agree. You must be signed in to Canvas as someone who teaches the
+          course.
+          <p>
+            <strong>If the bookmark does nothing or shows an error:</strong>{" "}
+            some schools block bookmarks like this. Open Canvas, press F12,
+            choose the Console tab, paste the bookmark code (use "Copy bookmark
+            code instead" above, then delete the leading "javascript:" text if
+            the console complains) and press Enter. If that is also blocked,
+            the Canvas Grade History Exporter app does the same job with an
+            access token.
+          </p>
         </li>
         <li>
           <strong>Choose your options.</strong>
@@ -144,13 +174,13 @@ export default function HelpPage() {
         <dd>
           The cell is blank, but at least one other student has a grade. The
           student may not have submitted, or the work may not be graded yet.
-          Without the Grade History Exporter CSV, a Canvas export can't tell
+          Without the times CSV, a Canvas export can't tell
           those apart.
         </dd>
         <dt>Submitted (needs grading)</dt>
         <dd>
           The student submitted this, and Canvas has no grade for it yet.
-          Only shown when you've added the Grade History Exporter CSV.
+          Only shown when you've added the times CSV.
         </dd>
         <dt>Not Yet Graded</dt>
         <dd>Nobody has a grade for this assignment. Only shown if you turn that option on.</dd>
@@ -170,7 +200,7 @@ export default function HelpPage() {
       <p>
         Blackboard's grade history is a log of every change. A Canvas
         gradebook export only holds each student's <em>current</em> grades,
-        and even with the Grade History Exporter's CSV added, Canvas only
+        and even with the times CSV added, Canvas only
         keeps the latest grading time for each attempt. So this tool cannot:
       </p>
       <ul className="help-limits">
@@ -183,8 +213,8 @@ export default function HelpPage() {
         <li>
           <strong>Show real dates without the extra file.</strong> With only
           the gradebook CSV, every row has the same date, the "Grades as of"
-          time you set, and "Attempt Submitted" is empty. Adding the Grade
-          History Exporter CSV fills them in for the rows that match.
+          time you set, and "Attempt Submitted" is empty. Adding the
+          times CSV fills them in for the rows that match.
         </li>
         <li>
           <strong>Show who entered or changed a grade.</strong> The "Last

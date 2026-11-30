@@ -77,6 +77,30 @@ export default function PreviewScreen({
               {rowSummary.matched < rowSummary.matchable &&
                 " Unmatched rows keep the \"Grades as of\" date above."}
             </p>
+            <p className="times-status">
+              The file has {times.rowCount} rows: {times.gradedCount} with a graded time and{" "}
+              {times.submittedCount} with a submitted time.
+            </p>
+            {times.legacy && (
+              <p className="warnings-inline" role="status">
+                This file came from an earlier version of the Grade History Exporter. Its
+                submission times were read as US Eastern time. It has no graded times, so graded
+                rows keep the "Grades as of" date. A newer version of the Exporter adds graded times.
+              </p>
+            )}
+            {!times.legacy && times.gradedCount === 0 && (
+              <p className="warnings-inline" role="alert">
+                None of the rows in this file has a graded time. The file has submission times
+                only, so graded rows keep the "Grades as of" date.
+              </p>
+            )}
+            {rowSummary.matchable > 0 && rowSummary.matched === 0 && (
+              <p className="warnings-inline" role="alert">
+                No rows matched this gradebook. The times file must come from the same course. Its
+                first row is student "{times.sample.student}" and assignment "
+                {times.sample.assignment}". Student and assignment names have to match the gradebook.
+              </p>
+            )}
             <button type="button" className="secondary-button small" onClick={onTimesClear}>
               Remove this file
             </button>
@@ -84,12 +108,12 @@ export default function PreviewScreen({
         ) : (
           <>
             <p className="times-help">
-              A Canvas gradebook has no submission or graded times. To add them, export this
-              course with the Canvas Grade History Exporter (version 1.1.0 or newer) and add its
-              CSV here. <a className="help-link" href="#help-times">How?</a>
+              A Canvas gradebook has no submission or graded times. To add them, run the
+              "Canvas Grade Times" bookmark on your course in Canvas and add the CSV it downloads
+              here. <a className="help-link" href="#help-times">How?</a>
             </p>
             <label htmlFor={timesInputId} className="secondary-button file-button">
-              Choose Grade History Exporter CSV
+              Choose times CSV
               <input
                 id={timesInputId}
                 type="file"
