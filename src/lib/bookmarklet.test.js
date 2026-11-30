@@ -70,3 +70,27 @@ describe("bookmarklet", () => {
     expect(r[1].status).toBe("active");
   });
 });
+
+import { timesToGradebook } from "./submissionTimes.js";
+import { buildHistoryRows } from "./historyRows.js";
+
+describe("times CSV on its own", () => {
+  const csv = [
+    "Student SIS ID,Student Name,Assignment Name,Submitted (Local Time),Grade,Attempt,Enrollment Status,Graded (Local Time),Submitted At (ISO),Graded At (ISO)",
+    "S1,Ada Lovelace,Essay,2026-02-04 03:00 PM,70,1,active,2026-02-04 04:00 PM,2026-02-04T15:00:00-05:00,2026-02-04T16:00:00-05:00",
+    "S1,Ada Lovelace,Essay,2026-02-05 03:00 PM,90,2,active,2026-02-05 04:00 PM,2026-02-05T15:00:00-05:00,2026-02-05T16:00:00-05:00",
+    "S2,Alan Turing,Quiz,,0,,active,2026-02-06 05:00 AM,,2026-02-06T05:00:00-05:00",
+  ].join("\n");
+
+  it("builds a report with latest attempt and real times", () => {
+    const { parseResult, times } = timesToGradebook(csv);
+    expect(parseResult.students).toHaveLength(2);
+    const rows = buildHistoryRows(parseResult, { snapshotDate: new Date("2026-03-01T00:00:00Z"), times: times.index })
+      .filter((r) => r.matched);
+    expect(rows.map((r) => [r.user, r.column, r.value])).toEqual([
+      ["Ada Lovelace", "Essay", "90"],
+      ["Alan Turing", "Quiz", "0"],
+    ]);
+    expect(rows[0].date).not.toBe(rows[1].date);
+  });
+});

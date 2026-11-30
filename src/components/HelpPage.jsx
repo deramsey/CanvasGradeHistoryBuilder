@@ -80,6 +80,10 @@ export default function HelpPage() {
               you how many rows matched.
             </li>
           </ol>
+          <em>Shortcut:</em> you can also upload the times CSV by itself on
+          the first screen, without the gradebook. The report then lists only
+          work that was submitted or graded, each with its real times, and
+          leaves out missing and excused work that never had a submission.
           Matched rows get two real times:
           <ul>
             <li>

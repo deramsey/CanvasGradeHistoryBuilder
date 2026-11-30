@@ -166,3 +166,52 @@ export function lookupTimes(index, student, assignmentTitle, firstLastName) {
   }
   return index.get(`name:${normText(firstLastName)}|${title}`) || null;
 }
+
+/**
+ * Lets the times CSV (Canvas Grade Times bookmark or Exporter app) stand on its
+ * own, with no gradebook. It already holds each student's grade, so build the
+ * same structure parseGradebook returns: one cell per student per assignment,
+ * using the latest attempt. Students with no row for an assignment get a blank
+ * cell, which the caller drops (nothing was submitted or graded).
+ */
+export function timesToGradebook(csvText) {
+  const times = parseSubmissionTimes(csvText);
+  const parsed = Papa.parse(csvText.replace(/^﻿/, "").trim(), { header: true, skipEmptyLines: true });
+  const titles = [];
+  const seenTitles = new Set();
+  const people = new Map();
+  for (const row of parsed.data) {
+    const title = (row["Assignment Name"] ?? "").toString().trim();
+    if (!title) continue;
+    if (!seenTitles.has(title)) {
+      seenTitles.add(title);
+      titles.push(title);
+    }
+    const name = (row["Student Name"] ?? "").toString().trim();
+    const sis = (row["Student SIS ID"] ?? "").toString().trim();
+    const key = sis || normText(name);
+    if (!key) continue;
+    let p = people.get(key);
+    if (!p) {
+      p = { name, id: "", sisUserId: sis, sisLoginId: "", section: "", cells: {}, attempts: {},
+        currentScore: "", finalScore: "", currentGrade: "", finalGrade: "" };
+      people.set(key, p);
+    }
+    const attempt = Number.parseInt(row["Attempt"], 10) || 0;
+    if (p.attempts[title] === undefined || attempt >= p.attempts[title]) {
+      p.attempts[title] = attempt;
+      p.cells[title] = (row["Grade"] ?? "").toString().trim();
+    }
+  }
+  const students = [...people.values()].map((p) => {
+    const s = { ...p };
+    delete s.attempts;
+    for (const t of titles) if (s.cells[t] === undefined) s.cells[t] = "";
+    return s;
+  });
+  const assignments = titles.map((t) => ({ key: t, title: t, pointsPossible: "", upcoming: false }));
+  return {
+    times,
+    parseResult: { assignments, students, warnings: [], testStudentExcludedCount: 0 },
+  };
+}

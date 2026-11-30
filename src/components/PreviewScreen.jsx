@@ -13,6 +13,7 @@ export default function PreviewScreen({
   rows,
   rowSummary,
   times,
+  standalone,
   timesError,
   onTimesFile,
   onTimesClear,
@@ -68,7 +69,13 @@ export default function PreviewScreen({
 
       <fieldset className="options">
         <legend>Submission and graded times (optional)</legend>
-        {times ? (
+        {times && standalone ? (
+          <p className="times-status" role="status">
+            You uploaded the times CSV (<strong>{times.fileName}</strong>) by itself, so this report lists only work
+            that was submitted or graded, using its real times. To also list missing and excused work, start over
+            and upload the Canvas gradebook first, then add this file here.
+          </p>
+        ) : times ? (
           <>
             <p className="times-status" role="status">
               Loaded <strong>{times.fileName}</strong>. Matched {rowSummary.matched} of{" "}

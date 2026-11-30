@@ -50,6 +50,7 @@ export default function UploadArea({ onFileSelected, error }) {
       >
         <p className="dropzone-headline">Drag your gradebook CSV here</p>
         <p className="dropzone-sub">or click to choose a file</p>
+        <p className="dropzone-sub">Works with the Canvas gradebook export, or with the CSV from the Canvas Grade Times bookmark.</p>
         <input
           id={inputId}
           type="file"
@@ -60,7 +61,7 @@ export default function UploadArea({ onFileSelected, error }) {
         />
       </label>
       <p id="dropzone-help" className="visually-hidden-input">
-        Upload your Canvas gradebook CSV export.
+        Upload your Canvas gradebook CSV export, or the CSV from the Canvas Grade Times bookmark.
       </p>
 
       {error && (

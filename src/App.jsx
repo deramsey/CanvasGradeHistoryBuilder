@@ -94,7 +94,18 @@ export default function App() {
       setUploadError(null);
       setStage("preview");
     } catch (e) {
-      setUploadError(e?.message || "This file couldn't be read as a Canvas gradebook export.");
+      let looksLikeTimes = false;
+      try {
+        parseSubmissionTimes(await file.text());
+        looksLikeTimes = true;
+      } catch {
+        /* not a times file either */
+      }
+      setUploadError(
+        looksLikeTimes
+          ? "This is the submission and graded times file (from the Canvas Grade Times bookmark). Upload your Canvas gradebook export here first. You'll add this times file on the next screen, under \"Submission and graded times\"."
+          : e?.message || "This file couldn't be read as a Canvas gradebook export.",
+      );
     }
   }, []);
 
@@ -102,7 +113,7 @@ export default function App() {
     if (!file) return;
     setDoneMessage(null);
     if (!/\.csv$/i.test(file.name)) {
-      setTimesError(`"${file.name}" isn't a .csv file. Upload the CSV made by the Canvas Grade History Exporter.`);
+      setTimesError(`"${file.name}" isn't a .csv file. Upload the CSV made by the Canvas Grade Times bookmark (or the Grade History Exporter app).`);
       return;
     }
     try {
