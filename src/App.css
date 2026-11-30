@@ -1,0 +1,277 @@
+.app-shell {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 40px 20px 80px;
+}
+
+h1 {
+  font-size: 1.6rem;
+  margin-bottom: 8px;
+}
+
+.tagline {
+  color: #444444;
+  margin-bottom: 24px;
+  line-height: 1.5;
+}
+
+/* --- Upload screen --- */
+
+.upload-dropzone {
+  /* This is a <label> (see UploadArea.jsx), and labels default to
+     display: inline — which shrinks the border/padding box down to just
+     the inline content instead of wrapping the whole dropzone. Block
+     display restores the expected box. */
+  display: block;
+  border: 2px dashed #8a8f98;
+  border-radius: 12px;
+  background: #ffffff;
+  padding: 48px 24px;
+  text-align: center;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.upload-dropzone.drag-over {
+  border-color: #1b5fad;
+  background: #eef4fc;
+}
+
+.dropzone-headline {
+  font-size: 1.1rem;
+  font-weight: 600;
+  margin: 0 0 4px;
+}
+
+.dropzone-sub {
+  color: #666666;
+  margin: 0;
+}
+
+.visually-hidden-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.privacy-note {
+  margin-top: 20px;
+  padding: 14px 16px;
+  background: #eef7ee;
+  border: 1px solid #bfe0bf;
+  border-radius: 8px;
+  font-size: 0.92rem;
+  line-height: 1.5;
+  color: #234a23;
+}
+
+.how-to {
+  margin-top: 16px;
+  font-size: 0.92rem;
+  color: #333333;
+}
+
+.how-to summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.error-message {
+  margin-top: 16px;
+  padding: 12px 14px;
+  background: #fdecea;
+  border: 1px solid #f2b8b0;
+  border-radius: 8px;
+  color: #7a1f14;
+  font-size: 0.92rem;
+}
+
+.success-message {
+  margin-top: 16px;
+  padding: 12px 14px;
+  background: #eaf6ea;
+  border: 1px solid #b9dfb9;
+  border-radius: 8px;
+  color: #1f5c1f;
+  font-size: 0.92rem;
+}
+
+/* --- Preview screen --- */
+
+.title-field {
+  display: block;
+  margin: 20px 0;
+}
+
+.title-field span {
+  display: block;
+  font-weight: 600;
+  margin-bottom: 6px;
+  font-size: 0.92rem;
+}
+
+.title-field input {
+  width: 100%;
+  padding: 10px 12px;
+  font-size: 1rem;
+  border: 1px solid #b9bcc2;
+  border-radius: 8px;
+}
+
+.summary-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+  margin: 0 0 16px;
+}
+
+.summary-item {
+  background: #ffffff;
+  border: 1px solid #dcdfe4;
+  border-radius: 10px;
+  padding: 14px 16px;
+}
+
+.summary-item dt {
+  font-size: 0.82rem;
+  color: #666666;
+  margin-bottom: 4px;
+}
+
+.summary-item dd {
+  font-size: 1.5rem;
+  font-weight: 700;
+  margin: 0;
+}
+
+.test-student-note {
+  font-size: 0.88rem;
+  color: #555555;
+  margin: 4px 0 16px;
+}
+
+.warnings {
+  background: #fff8e6;
+  border: 1px solid #f0d896;
+  border-radius: 8px;
+  padding: 12px 16px;
+  margin-bottom: 16px;
+  font-size: 0.9rem;
+}
+
+.warnings ul {
+  margin: 6px 0 0;
+  padding-left: 20px;
+}
+
+.actions {
+  display: flex;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.primary-button {
+  background: #1b5fad;
+  color: #ffffff;
+  border: none;
+  border-radius: 8px;
+  padding: 12px 22px;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.primary-button:disabled {
+  background: #8ba9c9;
+  cursor: not-allowed;
+}
+
+.secondary-button {
+  background: #ffffff;
+  color: #1a1a1a;
+  border: 1px solid #b9bcc2;
+  border-radius: 8px;
+  padding: 12px 18px;
+  font-size: 1rem;
+  cursor: pointer;
+}
+
+.secondary-button:disabled {
+  color: #999999;
+  cursor: not-allowed;
+}
+
+@media (max-width: 520px) {
+  .summary-grid {
+    grid-template-columns: 1fr;
+  }
+  .actions {
+    flex-direction: column;
+  }
+}
+
+/* --- Grade history additions --- */
+.app-shell { max-width: 900px; }
+
+.snapshot-note {
+  margin-top: 16px;
+  padding: 14px 16px;
+  background: #fff8e6;
+  border: 1px solid #f0d896;
+  border-radius: 8px;
+  font-size: 0.92rem;
+  line-height: 1.5;
+  color: #4a3a00;
+}
+
+.options {
+  border: 1px solid #dcdfe4;
+  border-radius: 10px;
+  background: #ffffff;
+  padding: 12px 16px 16px;
+  margin: 0 0 16px;
+}
+.options legend { font-weight: 600; padding: 0 6px; }
+.check { display: flex; gap: 10px; align-items: flex-start; margin: 10px 0; line-height: 1.4; }
+.check input { margin-top: 4px; width: 18px; height: 18px; flex: none; }
+.check small { color: #555555; }
+.radio-row { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-top: 12px; align-items: center; }
+.radio-row label { display: inline-flex; gap: 6px; align-items: center; }
+
+.summary-grid { grid-template-columns: repeat(2, 1fr); }
+.summary-item dd.small { font-size: 0.9rem; font-weight: 600; line-height: 1.4; }
+
+.table-wrap {
+  overflow-x: auto;
+  background: #ffffff;
+  border: 1px solid #dcdfe4;
+  border-radius: 10px;
+  margin: 8px 0 16px;
+}
+.preview-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+.preview-table caption { text-align: left; padding: 10px 12px; font-weight: 600; }
+.preview-table th, .preview-table td { text-align: left; padding: 6px 12px; border-top: 1px solid #e6e8ec; white-space: nowrap; }
+.preview-table th { background: #f0f1f4; }
+.table-wrap:focus-visible { outline: 3px solid #1b5fad; outline-offset: 2px; }
+
+.actions { flex-wrap: wrap; }
+.primary-button:focus-visible, .secondary-button:focus-visible, .check input:focus-visible { outline: 3px solid #1b5fad; outline-offset: 2px; }
+.title-field input { background: #ffffff; }
+
+/* --- Help page --- */
+.help-nav { text-align: right; margin: 0 0 8px; font-size: 0.92rem; }
+.help-link { color: #124a8c; font-weight: 600; }
+.help-link:focus-visible { outline: 3px solid #1b5fad; outline-offset: 2px; }
+.help-page { line-height: 1.55; }
+.help-page h2 { font-size: 1.2rem; margin: 28px 0 8px; }
+.help-steps { padding-left: 22px; }
+.help-steps > li { margin-bottom: 14px; }
+.help-steps ul { margin-top: 8px; padding-left: 20px; }
+.help-steps ul li { margin-bottom: 6px; }
+.help-defs dt { font-weight: 600; margin-top: 10px; }
+.help-defs dd { margin: 2px 0 0 0; }
+.help-limits { padding-left: 22px; background: #fff8e6; border: 1px solid #f0d896; border-radius: 8px; padding-top: 12px; padding-bottom: 12px; padding-right: 16px; padding-left: 36px; }
+.help-limits li { margin-bottom: 10px; }

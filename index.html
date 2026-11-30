@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="Upload a Canvas gradebook export and generate a Blackboard-style grade history report — entirely in your browser, with no upload and no server."
+    />
+    <!--
+      Defense-in-depth for the "nothing leaves this tab" promise (Section 7 / 11):
+      connect-src is locked to 'self' plus data:/blob: — the browser will
+      refuse any fetch/XHR/WebSocket this app (or any dependency, or any
+      future code change) tries to make to an actual external server, so the
+      zero-data-egress guarantee doesn't rest on code review alone. data:/blob:
+      stay allowed because they're not network egress at all — no bytes leave
+      the browser — and @react-pdf/renderer's WASM layout engine (Yoga) loads
+      itself via a data: URI fetch internally; a first pass with connect-src
+      'none' blocked that and silently degraded PDF generation, caught by
+      re-running the full upload->parse->preview->generate->download test
+      with this policy active before settling on this version.
+      'wasm-unsafe-eval' in script-src is required for that same WASM engine.
+    -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' data: blob:; base-uri 'none'; form-action 'none'; object-src 'none'"
+    />
+    <title>Grade History Report Generator</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>
